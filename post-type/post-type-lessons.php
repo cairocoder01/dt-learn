@@ -18,6 +18,8 @@ class DT_Learn_Lessons {
         add_action( 'init', [ $this, 'register_post_type' ] );
         add_action('restrict_manage_posts', [$this, 'add_course_filter']);
         add_action('parse_query', [$this, 'filter_lessons_by_course']);
+
+        add_filter('template_include', [$this, 'load_template']);
     }
 
     /**
@@ -84,6 +86,24 @@ class DT_Learn_Lessons {
         register_post_type('lessons', $args);
     }
 
+    public function load_template($template) {
+        global $post;
+
+        if (is_singular('lessons')) {
+            $single_template = plugin_dir_path(__DIR__) . 'templates/single-lessons.php';
+            if (file_exists($single_template)) {
+                return $single_template;
+            }
+        } else if (is_post_type_archive('lessons')) {
+            $archive_template = plugin_dir_path(__DIR__) . 'templates/archive-lessons.php';
+            if (file_exists($archive_template)) {
+                return $archive_template;
+            }
+
+        }
+
+        return $template;
+    }
     /**
      * Adds a course filter dropdown to the lessons post type admin screen
      *
