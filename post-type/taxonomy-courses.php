@@ -23,6 +23,9 @@ class DT_Learn_Courses
         add_action('init', [$this, 'register_taxonomy']);
         add_action('init', [$this, 'rewrite_init']);
         add_action('parse_query', [$this, 'add_post_type_to_course_query']);
+
+        add_filter('posts_join', [$this, 'add_completion_join'], 10, 2);
+        add_filter('posts_fields', [$this, 'add_completion_field'], 10, 2);
     }
 
     public function register_taxonomy()
@@ -73,4 +76,60 @@ class DT_Learn_Courses
             $query->set( 'order', 'ASC' );
         }
     }
+
+    public function add_completion_join($join, $query) {
+        if (!is_user_logged_in()) {
+            return $join;
+        }
+
+        if ($query->get('post_type') !== DT_Learn_Base::$post_type) {
+            return $join;
+        }
+
+        global $wpdb;
+        $user_id = get_current_user_id();
+
+        $join .= " LEFT JOIN {$wpdb->usermeta} um ON (um.meta_key = 'dt_completed_lessons' AND um.user_id = {$user_id})";
+
+        return $join;
+    }
+
+    public function add_completion_field($fields, $query) {
+        if (!is_user_logged_in()) {
+            return $fields;
+        }
+
+        if ($query->get('post_type') !== DT_Learn_Base::$post_type) {
+            return $fields;
+        }
+
+        // Using JSON_CONTAINS for better handling of the stored array
+        $fields .= ", CASE
+        WHEN um.meta_value IS NULL THEN 0
+        WHEN um.meta_value = '' THEN 0
+        WHEN JSON_CONTAINS(um.meta_value, CAST(wp_posts.ID AS JSON)) THEN 1
+        ELSE 0
+    END as is_completed";
+
+        return $fields;
+    }
+
+
+    public function add_completion_field_to_select($fields, $query) {
+        if (!is_user_logged_in()) {
+            return $fields;
+        }
+
+        if ($query->get('post_type') !== DT_Learn_Base::$post_type) {
+            return $fields;
+        }
+
+        global $wpdb;
+
+        // Add FIND_IN_SET to check if post ID exists in the serialized array
+        $fields .= ", IF(FIND_IN_SET({$wpdb->posts}.ID, REPLACE(REPLACE(um.meta_value, '[', ''), ']', '')), 1, 0) as is_completed";
+
+        return $fields;
+    }
+
 }

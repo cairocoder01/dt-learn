@@ -98,7 +98,7 @@ class Disciple_Tools_Learn {
          * @todo Decide if you want to use the REST API example
          * To remove: delete this following line and remove the folder named /rest-api
          */
-        if ( $is_rest && strpos( dt_get_url_path(), 'disciple-tools-learn' ) !== false ) {
+        if ( $is_rest && strpos( dt_get_url_path(), 'dt-learn' ) !== false ) {
             require_once( 'rest-api/rest-api.php' ); // adds starter rest api class
         }
 

@@ -1,14 +1,18 @@
 <?php
 
-$taxonomy_name = 'courses';
-
+$taxonomy_name = DT_Learn_Base::$taxonomy;
+$dt_completed_lessons = is_user_logged_in() ? get_user_meta(get_current_user_id(), 'dt_completed_lessons', true) : [];
+$completed_lessons = [];
+if ( !empty( $dt_completed_lessons ) ) {
+    $completed_lessons = json_decode($dt_completed_lessons, true);
+}
 // get lessons and group by their term_id
 $posts_query = new WP_Query(array(
     'numberposts'       => 200,
     'posts_per_page'   => 200,
     'orderby'          => 'menu_order',
     'order'            => 'ASC',
-    'post_type'        => 'lessons',
+    'post_type'        => DT_Learn_Base::$post_type,
     'post_status'      => 'publish',
 ));
 $lessons = [];
@@ -17,18 +21,23 @@ if ( $posts_query->have_posts() ) :
         $post_id = get_the_ID();
 
         // Get the terms for a specific taxonomy
-        $taxonomy_name = 'courses'; // Replace with your taxonomy name
+        $taxonomy_name = DT_Learn_Base::$taxonomy;
         $terms = get_the_terms( $post_id, $taxonomy_name );
 
-        foreach ( $terms as $term ) {
-            if ( !isset( $lessons[ $term->term_id ] ) ) {
-                $lessons[ $term->term_id ] = [];
+        if ( $terms && ! is_wp_error( $terms ) ) {
+            foreach ($terms as $term) {
+                if (!isset($lessons[$term->term_id])) {
+                    $lessons[$term->term_id] = [];
+                }
+                $is_completed = is_array($completed_lessons) && in_array($post_id, $completed_lessons);
+
+                $lessons[$term->term_id][] = [
+                    'post_id' => $post_id,
+                    'title' => get_the_title(),
+                    'url' => get_the_permalink(),
+                    'completed' => $is_completed,
+                ];
             }
-            $lessons[ $term->term_id ][] = [
-                'post_id' => $post_id,
-                'title' => get_the_title(),
-                'url'   => get_the_permalink(),
-            ];
         }
     endwhile;
     wp_reset_postdata();
@@ -122,9 +131,18 @@ function display_hierarchical_term( $term, $taxonomy_name, $lessons ) {
         echo '<ul class="lessons">';
         echo '<li class="course-link"><a href="' . $term_link . '">' . __( 'All Lessons', 'disciple_tools' ) . '</a></li>';
         foreach ( $term['lessons'] as $lesson ) {
-            echo '<li'.
-                ( $lesson['post_id'] === get_query_var( 'p' ) ? ' class="active"' : '' ) .
-                '><a href="' . esc_url( $lesson['url'] ) . '">' . esc_html( $lesson['title'] ) .
+            $lesson_class = [];
+            if ($lesson['post_id'] === get_query_var( 'p' )) {
+                $lesson_class[] = 'active';
+            }
+            if ($lesson['completed'] === true) {
+                $lesson_class[] = 'completed';
+            }
+            $class_attr = !empty($lesson_class) ? ' class="' . implode(' ', $lesson_class) . '"' : '';
+
+            echo '<li' . $class_attr . '>' .
+                '<a href="' . esc_url( $lesson['url'] ) . '">' . esc_html( $lesson['title'] ) .
+                ($lesson['completed'] ? ' <span class="mdi mdi-check-circle"></span>' : '') .
                 '</a></li>';
         }
         echo '</ul>';

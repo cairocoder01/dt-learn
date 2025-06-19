@@ -64,9 +64,56 @@ get_header();
                 <div class="section-body">
                     <?php the_content(); ?>
                 </div>
+
+                <?php if (is_user_logged_in()):
+                    $dt_completed_lessons = get_user_meta(get_current_user_id(), 'dt_completed_lessons', true);
+                    $completed_lessons = json_decode($dt_completed_lessons, true);
+                    $is_completed = is_array($completed_lessons) && in_array(get_the_ID(), $completed_lessons);
+                    ?>
+                    <div class="lesson-completion">
+                        <button
+                            id="lesson-completion-btn"
+                            class="button <?php echo $is_completed ? 'completed' : ''; ?>"
+                            data-lesson-id="<?php echo get_the_ID(); ?>"
+                            data-nonce="<?php echo wp_create_nonce('wp_rest'); ?>"
+                            onclick="handleLessonCompletion(this)"
+                        >
+                            <?php if ($is_completed): ?>
+                                <span class="dashicons dashicons-yes"></span> Completed
+                            <?php else: ?>
+                                Mark Complete
+                            <?php endif; ?>
+                        </button>
+                    </div>
+                <?php endif; ?>
+
             </article><!-- .bordered-box -->
         </div><!-- .cell -->
     </div><!-- #content -->
 </div><!-- .single-lessons -->
+<script>
+    function handleLessonCompletion(btn) {
+        const lessonId = btn.dataset.lessonId;
+        const nonce = btn.dataset.nonce;
 
+        fetch(`/wp-json/dt-learn/v1/lessons/${lessonId}/completion`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-WP-Nonce': nonce
+            }
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'complete') {
+                    btn.classList.add('completed');
+                    btn.innerHTML = '<span class="dashicons dashicons-yes"></span> Completed';
+                } else {
+                    btn.classList.remove('completed');
+                    btn.innerHTML = 'Mark Complete';
+                }
+            })
+            .catch(error => console.error('Error:', error));
+    }
+</script>
 <?php get_footer(); ?>
