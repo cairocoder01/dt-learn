@@ -18,8 +18,6 @@ class DT_Learn_Lessons {
         add_action( 'init', [ $this, 'register_post_type' ] );
         add_action('restrict_manage_posts', [$this, 'add_course_filter']);
         add_action('parse_query', [$this, 'filter_lessons_by_course']);
-
-        add_filter('template_include', [$this, 'load_template']);
     }
 
     /**
@@ -79,31 +77,13 @@ class DT_Learn_Lessons {
                 'thumbnail',
                 'post-formats',
             ],
-            'taxonomies' => ['courses']
+            'taxonomies' => [DT_Learn_Base::$taxonomy]
         );
 
         $args = apply_filters( 'site_link_system_post_type_args', $args );
-        register_post_type('lessons', $args);
+        register_post_type(DT_Learn_Base::$post_type, $args);
     }
 
-    public function load_template($template) {
-        global $post;
-
-        if (is_singular('lessons')) {
-            $single_template = plugin_dir_path(__DIR__) . 'templates/single-lessons.php';
-            if (file_exists($single_template)) {
-                return $single_template;
-            }
-        } else if (is_post_type_archive('lessons')) {
-            $archive_template = plugin_dir_path(__DIR__) . 'templates/archive-lessons.php';
-            if (file_exists($archive_template)) {
-                return $archive_template;
-            }
-
-        }
-
-        return $template;
-    }
     /**
      * Adds a course filter dropdown to the lessons post type admin screen
      *
@@ -113,11 +93,11 @@ class DT_Learn_Lessons {
     public function add_course_filter()
     {
         global $typenow;
-        if ($typenow == 'lessons') {
+        if ($typenow == DT_Learn_Base::$post_type) {
             $selected = isset($_GET['courses']) ? $_GET['courses'] : '';
             wp_dropdown_categories(array(
                 'show_option_all' => __('All Courses', 'dt-learn'),
-                'taxonomy' => 'courses',
+                'taxonomy' => DT_Learn_Base::$taxonomy,
                 'name' => 'courses',
                 'selected' => $selected,
                 'hierarchical' => true,
@@ -139,9 +119,9 @@ class DT_Learn_Lessons {
     {
         global $pagenow;
         $qv = &$query->query_vars;
-        if ($pagenow == 'edit.php' && isset($qv['post_type']) && $qv['post_type'] == 'lessons' && isset($_GET['courses']) && $_GET['courses'] != '') {
+        if ($pagenow == 'edit.php' && isset($qv['post_type']) && $qv['post_type'] == DT_Learn_Base::$post_type && isset($_GET['courses']) && $_GET['courses'] != '') {
             $qv['tax_query'] = array(array(
-                'taxonomy' => 'courses',
+                'taxonomy' => DT_Learn_Base::$taxonomy,
                 'field' => 'id',
                 'terms' => array($_GET['courses'])
             ));

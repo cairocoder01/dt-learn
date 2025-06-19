@@ -10,6 +10,7 @@ if (!defined('ABSPATH')) {
 class DT_Learn_Courses
 {
     private static $_instance = null;
+
     public static function instance() {
         if ( is_null( self::$_instance ) ) {
             self::$_instance = new self();
@@ -22,9 +23,6 @@ class DT_Learn_Courses
         add_action('init', [$this, 'register_taxonomy']);
         add_action('init', [$this, 'rewrite_init']);
         add_action('parse_query', [$this, 'add_post_type_to_course_query']);
-
-        add_filter( 'desktop_navbar_menu_options', [ $this, 'add_navigation_links' ], 50 );
-        add_filter('template_include', [$this, 'load_template']);
     }
 
     public function register_taxonomy()
@@ -49,7 +47,10 @@ class DT_Learn_Courses
             'show_ui' => true,
             'show_admin_column' => true,
             'query_var' => true,
-            'rewrite' => ['slug' => 'courses'],
+            'rewrite' => [
+                'slug' => 'courses',
+                'hierarchical' => true,  // If the taxonomy is hierarchical, allow for hierarchical URLs
+            ],
             'capabilities' => [
                 'manage_terms' => 'manage_dt',
                 'edit_terms' => 'manage_dt',
@@ -58,44 +59,18 @@ class DT_Learn_Courses
             ],
         ];
 
-        register_taxonomy('courses', ['lessons'], $args);
+        register_taxonomy(DT_Learn_Base::$taxonomy, [DT_Learn_Base::$post_type], $args);
     }
 
-    public function add_navigation_links( $tabs ) {
-        $tabs['courses'] = [
-            'link' => site_url( '/courses/' ),
-            'label' => __( 'Learn', 'disciple_tools' )
-        ];
-        return $tabs;
-    }
     public function rewrite_init(){
-        add_rewrite_rule( 'courses$', 'index.php?taxonomy=course&post_type=lessons', 'top' );
+        add_rewrite_rule( 'courses$', 'index.php?taxonomy=course&post_type=' . DT_Learn_Base::$post_type, 'top' );
     }
 
     public function add_post_type_to_course_query( $query ) {
-        if ( ! is_admin() && $query->is_tax( 'courses' ) && $query->is_main_query() ) {
-            $query->set( 'post_type', 'lessons' );
+        if ( ! is_admin() && $query->is_tax( DT_Learn_Base::$taxonomy ) && $query->is_main_query() ) {
+            $query->set( 'post_type', DT_Learn_Base::$post_type );
             $query->set( 'orderBy', 'menu_order' );
             $query->set( 'order', 'ASC' );
         }
-    }
-
-    public function load_template($template) {
-        if (is_tax('courses')) {
-            if (is_tax('courses') && !is_tax('courses', '')) {
-                // Single course view (courses/{slug})
-                $course_template = plugin_dir_path(__DIR__) . 'templates/taxonomy-courses-single.php';
-                if (file_exists($course_template)) {
-                    return $course_template;
-                }
-            } else {
-                // Courses archive view (courses/)
-                $courses_template = plugin_dir_path(__DIR__) . 'templates/taxonomy-courses.php';
-                if (file_exists($courses_template)) {
-                    return $courses_template;
-                }
-            }
-        }
-        return $template;
     }
 }

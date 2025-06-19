@@ -1,6 +1,7 @@
 <?php
 /**
- * Template for displaying lesson archives
+ * Page displayed for root of course taxonomy.
+ * URL: /courses/
  */
 dt_please_log_in();
 
@@ -16,7 +17,7 @@ wp_enqueue_style(
     filemtime(plugin_dir_path(__FILE__) . 'css/learn.css')
 );
 
-$taxonomy = get_taxonomy( 'course' );
+$taxonomy = get_taxonomy( 'courses' );
 $term = get_query_var( 'term' );
 $term_object = get_term( $term, $taxonomy );
 $post_type = get_post_type();
@@ -25,66 +26,39 @@ $is_dt_post_type = isset( $post_type ) && in_array( $post_type, $dt_post_types )
 $post_type_object = isset( $post_type ) ? get_post_type_object( $post_type ) : null;
 get_header();
 ?>
+<div class="taxonomy-course">
+    <div id="content" role="main" class="grid-x grid-margin-x grid-margin-y">
+        <aside id="course-nav" class="large-2 medium-3 small-12 cell bordered-box">
+            <?php DT_Learn_Base::get_template_part( 'nav', 'courses' ); ?>
+        </aside>
 
-    <div id="primary" class="content-area">
-        <main id="main" class="site-main">
-            <?php if (have_posts()) : ?>
-                <header class="page-header">
-                    <h1 class="page-title"><?php _e('Lessons', 'dt-learn'); ?></h1>
-                </header>
+        <main class="site-main large-10 medium-9 small-12 cell ">
+            <div style="display:none;">
+                <pre><code>pagename:<?php print_r( get_query_var( 'pagename' ) ); ?></code></pre>
+                <pre><code>page:<?php print_r( get_query_var( 'page' ) ); ?></code></pre>
+                <pre><code>taxonomy:<?php print_r( 'course' ); ?></code></pre>
+                <pre><code>term:<?php print_r( get_query_var( 'term' ) ); ?></code></pre>
+                <pre><code>p:<?php print_r( get_query_var( 'p' ) ); ?></code></pre>
+                <pre><code>post_type:<?php print_r( get_query_var( 'post_type' ) ); ?></code></pre>
+                <pre><code>post:<?php print_r( $post_type_object ); ?></code></pre>
+                <pre><code><?php print_r( $taxonomy ); ?></code></pre>
+            </div>
 
-                <?php
-                // Get all courses
-                $courses = get_terms([
-                    'taxonomy' => 'courses',
-                    'hide_empty' => true,
-                ]);
+            <?php DT_Learn_Base::get_template_part( 'tile', 'course-overview', $term_object ); ?>
 
-                // Display courses and their lessons
-                foreach ($courses as $course) :
-                    // Get lessons for this course
-                    $lessons = new WP_Query([
-                        'post_type' => 'lessons',
-                        'posts_per_page' => -1,
-                        'tax_query' => [
-                            [
-                                'taxonomy' => 'courses',
-                                'field' => 'term_id',
-                                'terms' => $course->term_id,
-                            ],
-                        ],
-                        'orderby' => 'menu_order',
-                        'order' => 'ASC',
-                    ]);
-                    ?>
-
-                    <section class="course-section">
-                        <h2 class="course-title"><?php echo esc_html($course->name); ?></h2>
-
-                        <?php if ($lessons->have_posts()) : ?>
-                            <ul class="lessons-list">
-                                <?php while ($lessons->have_posts()) : $lessons->the_post(); ?>
-                                    <li class="lesson-item">
-                                        <a href="<?php the_permalink(); ?>">
-                                            <?php the_title(); ?>
-                                        </a>
-                                        <?php if (has_excerpt()) : ?>
-                                            <p class="lesson-excerpt"><?php echo get_the_excerpt(); ?></p>
-                                        <?php endif; ?>
-                                    </li>
-                                <?php endwhile; ?>
-                            </ul>
-                        <?php endif; ?>
-                        <?php wp_reset_postdata(); ?>
-                    </section>
-
-                <?php endforeach; ?>
-
-            <?php else : ?>
-                <p><?php _e('No lessons found.', 'dt-learn'); ?></p>
-            <?php endif; ?>
+            <h2><?php esc_html_e( 'Lessons', 'disciple_tools' ) ?></h2>
+            <div class="lesson-list">
+                <?php if ( have_posts() ) : ?>
+                    <?php while ( have_posts() ) : the_post(); ?>
+                        <?php DT_Learn_Base::get_template_part( 'tile', 'lesson' ); ?>
+                    <?php endwhile; ?>
+                    <?php the_posts_navigation(); ?>
+                <?php else : ?>
+                    <p><?php esc_html_e( 'No lessons found matching this course.', 'disciple_tools' ); ?></p>
+                <?php endif; ?>
+            </div>
         </main>
     </div>
+</div>
 
-<?php
-get_footer();
+<?php get_footer(); ?>

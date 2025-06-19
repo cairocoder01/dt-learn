@@ -1,6 +1,6 @@
 <?php
 
-$taxonomy_name = 'course';
+$taxonomy_name = 'courses';
 
 // get lessons and group by their term_id
 $posts_query = new WP_Query(array(
@@ -17,7 +17,7 @@ if ( $posts_query->have_posts() ) :
         $post_id = get_the_ID();
 
         // Get the terms for a specific taxonomy
-        $taxonomy_name = 'course'; // Replace with your taxonomy name
+        $taxonomy_name = 'courses'; // Replace with your taxonomy name
         $terms = get_the_terms( $post_id, $taxonomy_name );
 
         foreach ( $terms as $term ) {
@@ -45,8 +45,12 @@ $terms = get_terms(
     )
 );
 
-// build nested course hierarchy
-$course_hierarchy = get_child_courses( $terms, $lessons );
+
+// build nested course hierarchy only if terms were retrieved successfully
+$course_hierarchy = [];
+if (!is_wp_error($terms)) {
+    $course_hierarchy = get_child_courses($terms, $lessons);
+}
 
 function get_child_courses( $all_courses, $lessons, $parent_id = 0 ) {
     $parent_course = [
