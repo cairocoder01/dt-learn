@@ -16,8 +16,16 @@ class DT_Learn_Lessons {
 
     public function __construct() {
         add_action( 'init', [ $this, 'register_post_type' ] );
+        add_action('restrict_manage_posts', [$this, 'add_course_filter']);
+        add_action('parse_query', [$this, 'filter_lessons_by_course']);
     }
 
+    /**
+     * Registers the lessons custom post type
+     *
+     * @return void
+     * @since 1.0.0
+     */
     public function register_post_type() {
         $labels = array(
             'name' => __('Lessons', 'dt-learn'),
@@ -74,5 +82,49 @@ class DT_Learn_Lessons {
 
         $args = apply_filters( 'site_link_system_post_type_args', $args );
         register_post_type('lessons', $args);
+    }
+
+    /**
+     * Adds a course filter dropdown to the lessons post type admin screen
+     *
+     * @return void
+     * @since 1.0.0
+     */
+    public function add_course_filter()
+    {
+        global $typenow;
+        if ($typenow == 'lessons') {
+            $selected = isset($_GET['courses']) ? $_GET['courses'] : '';
+            wp_dropdown_categories(array(
+                'show_option_all' => __('All Courses', 'dt-learn'),
+                'taxonomy' => 'courses',
+                'name' => 'courses',
+                'selected' => $selected,
+                'hierarchical' => true,
+                'depth' => 3,
+                'show_count' => true,
+                'hide_empty' => false,
+            ));
+        }
+    }
+
+    /**
+     * Filters lessons by selected course in admin list view
+     *
+     * @param WP_Query $query The WordPress query object
+     * @return void
+     * @since 1.0.0
+     */
+    public function filter_lessons_by_course($query)
+    {
+        global $pagenow;
+        $qv = &$query->query_vars;
+        if ($pagenow == 'edit.php' && isset($qv['post_type']) && $qv['post_type'] == 'lessons' && isset($_GET['courses']) && $_GET['courses'] != '') {
+            $qv['tax_query'] = array(array(
+                'taxonomy' => 'courses',
+                'field' => 'id',
+                'terms' => array($_GET['courses'])
+            ));
+        }
     }
 }
